@@ -175,6 +175,18 @@ def route_page(
     )
 
 
+def preferences_for(
+    profile: PageProfile, policy: RouteOptions | None = None
+) -> tuple[tuple[Route, Capability], ...]:
+    """Ordered (route, capability) candidates, cheapest safe first.
+
+    Same ordering the router uses; the executor walks this list to fall
+    back when the chosen provider fails, times out or returns nothing.
+    """
+    order, _ = _preferences(profile, policy or RouteOptions())
+    return order
+
+
 def plan_document(
     profiles: Iterable[PageProfile],
     available: Available,
