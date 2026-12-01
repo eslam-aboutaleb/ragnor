@@ -18,15 +18,18 @@ Recipes are learned from the first 2 documents of each family (learning
 overhead reported separately); steady state is measured on the rest.
 Run: python -m benchmarks.recipe_family_real
 """
+
 from __future__ import annotations
 
 import json
 import re
 import statistics
 import time
+import os
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
 import pypdf
 
@@ -54,10 +57,15 @@ from ragnor.ingestion.recipes import (
 )
 
 TENANT = "realbench"
-ROOT = Path("/tmp/realfam")
+ROOT = Path(os.environ.get("RECIPE_REAL_ROOT", "/tmp/realfam"))  # noqa: S108 - local corpus cache
 VALIDITY = RecipeValidity.for_options(
-    {"dpi": 200}, extractor="pypdf", extractor_version=pypdf.__version__,
-    model="none", layout_schema="page-granular", rotation=0, template_version="1",
+    {"dpi": 200},
+    extractor="pypdf",
+    extractor_version=pypdf.__version__,
+    model="none",
+    layout_schema="page-granular",
+    rotation=0,
+    template_version="1",
 )
 
 FAMILIES: dict[str, dict[str, Any]] = {
@@ -85,9 +93,25 @@ FAMILIES: dict[str, dict[str, Any]] = {
     },
 }
 
-MONTHS = {m: i + 1 for i, m in enumerate(
-    ["January", "February", "March", "April", "May", "June", "July",
-     "August", "September", "October", "November", "December"])}
+MONTHS = {
+    m: i + 1
+    for i, m in enumerate(
+        [
+            "January",
+            "February",
+            "March",
+            "April",
+            "May",
+            "June",
+            "July",
+            "August",
+            "September",
+            "October",
+            "November",
+            "December",
+        ]
+    )
+}
 
 
 @dataclass
@@ -154,7 +178,9 @@ class FactVerifier:
         self._inner = CountCoverageVerifier()
         self._family = family
 
-    def verify(self, recipe: ExtractionRecipe, regions: Sequence[ExtractedRegion]) -> VerificationReport:
+    def verify(
+        self, recipe: ExtractionRecipe, regions: Sequence[ExtractedRegion]
+    ) -> VerificationReport:
         report = self._inner.verify(recipe, regions)
         text = "\n".join(r.text for r in regions)
         if not extract_fact(self._family, text):
@@ -195,7 +221,8 @@ def run(*, use_recipes: bool, learn_docs: list[RealDoc], stream: list[RealDoc]) 
     criteria = {}
     for fam, cfg in FAMILIES.items():
         crit = FamilyCriteria(
-            fam, (),
+            fam,
+            (),
             tuple(RecipeAnchor(a, (0.45, 0.45, 0.55, 0.55), tolerance=0.5) for a in cfg["anchors"]),
         )
         regions = (RecipeRegion("page1", 1, (0.0, 0.0, 1.0, 1.0), "pypdf-page"),)
@@ -213,8 +240,11 @@ def run(*, use_recipes: bool, learn_docs: list[RealDoc], stream: list[RealDoc]) 
             for s in samples:
                 text = "\n".join(r.text for r in full_extract(s, clock))
                 assert truth_ok(s, extract_fact(fam, text)), f"sample {s.path} fact mismatch"
-                pages.append(PageExtractionOutcome(
-                    1, PageExtractionStatus.EXTRACTED, text=text, provider="pypdf-page"))
+                pages.append(
+                    PageExtractionOutcome(
+                        1, PageExtractionStatus.EXTRACTED, text=text, provider="pypdf-page"
+                    )
+                )
             learner = RecipeLearner(
                 store,
                 EvidenceAllowlistVerifier([extraction_evidence_hash(p) for p in pages]),
@@ -222,8 +252,13 @@ def run(*, use_recipes: bool, learn_docs: list[RealDoc], stream: list[RealDoc]) 
                 approval_required=False,
             )
             draft = ExtractionRecipe(
-                tenant=TENANT, criteria=crit, regions=regions, validity=VALIDITY,
-                provenance=RecipeProvenance("realbench", "1970-01-01T00:00:00Z", "a" * 64, "v", "1"),
+                tenant=TENANT,
+                criteria=crit,
+                regions=regions,
+                validity=VALIDITY,
+                provenance=RecipeProvenance(
+                    "realbench", "1970-01-01T00:00:00Z", "a" * 64, "v", "1"
+                ),
                 expected_counts=(("page1", 1, 1),),
             )
             learner.learn(draft, pages)
@@ -278,18 +313,19 @@ def run(*, use_recipes: bool, learn_docs: list[RealDoc], stream: list[RealDoc]) 
 
 def run_benchmark() -> dict[str, Any]:
     docs = build_docs()
-    learn = [d for fam in FAMILIES for d in docs if d.family == fam][:0]
-    learn = []
+    learn: list[RealDoc] = []
     stream: list[RealDoc] = []
     per_family: dict[str, list[RealDoc]] = {f: [] for f in FAMILIES}
     for d in docs:
         per_family[d.family].append(d)
-    for fam, lst in per_family.items():
+    for lst in per_family.values():
         learn.extend(lst[:2])
         stream.extend(lst[2:])
     stream.extend(noise_docs())
-    baseline = run(use_recipes=False, learn_docs=[], stream=[RealDoc(d.family, d.path, d.truth) for d in stream])
-    recipe = run(use_recipes=True, learn_docs=learn, stream=[RealDoc(d.family, d.path, d.truth) for d in stream])
+    fresh = [RealDoc(d.family, d.path, d.truth) for d in stream]
+    baseline = run(use_recipes=False, learn_docs=[], stream=fresh)
+    fresh = [RealDoc(d.family, d.path, d.truth) for d in stream]
+    recipe = run(use_recipes=True, learn_docs=learn, stream=fresh)
     return {
         "benchmark": "extraction-recipes-real-families",
         "documents": len(stream),
