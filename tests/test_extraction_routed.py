@@ -322,7 +322,7 @@ def test_fingerprint_changes_with_policy_or_provider():
     assert (
         base.fingerprint
         != extractor(
-            [digital(1)], [prov("a")], policy=RouteOptions(prefer_layout_for_columns=False)
+            [digital(1)], [prov("a")], policy=RouteOptions(prefer_layout_for_columns=True)
         ).fingerprint
     )
     assert base.fingerprint != extractor([digital(1)], [prov("a"), prov("b")]).fingerprint
