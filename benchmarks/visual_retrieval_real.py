@@ -195,7 +195,7 @@ def main():
         "categories": {c: sum(1 for p, _, cc in pages if cc == c) for c in CATS},
         "corpus": (
             "48 real scans/prints from Wikimedia Commons categories: "
-            "maps, technical drawings, botanical illustrations, sheet music covers"
+            + "maps, technical drawings, botanical illustrations, sheet music covers"
         ),
         "queries": nq,
         "k": k,
@@ -222,8 +222,8 @@ def main():
             "Ground truth is Wikimedia Commons category membership of each downloaded file.",
             (
                 "Single-vector CLIP stands in for a ColPali-style multi-vector "
-                "model: it exercises the same host ports and index, but does not "
-                "measure multi-vector patch quality."
+                + "model: it exercises the same host ports and index, but does not "
+                + "measure multi-vector patch quality."
             ),
             "All embedding is local and free; no API calls, no cost.",
         ],
