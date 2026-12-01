@@ -94,12 +94,36 @@ onto a `RouteDecision`: `native`, `layout`, `ocr`, `skip_blank` or
 * Cost order is text, layout, OCR. A scan needs OCR. A mixed page (text plus
   images, drawings or annotations) prefers layout, then OCR, and uses native
   text only when nothing else is configured.
+* Default routes are chosen on benchmark evidence, not intuition. On the
+  ground-truth corpus (`benchmarks/pdf_extraction`, 18 documents, 30 pages),
+  the native text path scored perfect CER/WER and region recall on every
+  digital family, including two- and three-column pages, while the Docling
+  layout engine (OCR off) lost content on ruled tables (CER 2.98), contracts
+  and multi-level headings and won on no family; both scored CER 1.0 on
+  scanned and handwriting pages, confirming scans must route to OCR. So the
+  default sends every digital page, multi-column included, to the cheap
+  native path, and `RouteOptions(prefer_layout_for_columns=True)` remains as
+  an explicit host opt-in.
 * Nothing is dropped. With no provider able to read a page the decision is
   `unroutable` and names the missing capability; only a verified blank page is
   `skip_blank`, and it is still reported. `plan_document` returns exactly one
   decision per page.
 * Sideways or upside-down text is recorded (`visual_orientation`) and flagged
   `bbox_requires_rotation_transform` when boxes need the rotated frame.
+
+`ragnor.extraction.routed.RoutedExtractor` (zero dependencies) wires the
+router into execution. A host registers a sync profiler (document bytes to
+`PageProfile`s) and page-level `RoutedProvider`s keyed by capability, each a
+small async handler returning `Region`s or plain text. The extractor profiles
+the document, plans one decision per page, then runs pages with bounded
+concurrency and a per-page timeout, falling back through the page's
+preference order when a provider fails, times out or returns invalid or
+empty output. Verified blank pages are recorded `blank`; a page no provider
+can read is recorded `failed` with typed, content-free attempts, and the
+document reports `partial` (or raises `partial_only` unless
+`accept_partial=True`). `RoutedExtractor.options` feeds snapshot
+fingerprinting, so a policy, provider id/version or execution-bound change
+forces a deterministic re-index.
 
 `ragnor.ingestion.pdf_profiler.PdfPageProfiler` (`ragnor[pdf]`) builds
 profiles from the PDF structure and text-positioning operators with pypdf. It

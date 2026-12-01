@@ -83,6 +83,29 @@ jobs:
       - name: Verify worker and provider adapters with generated PDFs and real OCR
         run: python -m pytest -q tests/test_pdf_worker.py tests/test_pdf_providers.py tests/test_litellm_ocr.py tests/test_docling_adapter.py tests/test_sdk_pdf_extractors.py tests/test_extraction_benchmark_sdk_providers.py
 
+  pdf-docling-contracts:
+    name: Real Docling conversion (${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install ragnor with the Docling extra
+        run: python -m pip install -e '.[pdf-docling]' pytest pytest-asyncio
+      - name: Provision Docling models (the adapter never downloads implicitly)
+        run: docling-tools models download --output-dir "$RUNNER_TEMP/docling-models"
+      - name: Run real Docling conversions on generated PDFs
+        env:
+          RAGNOR_DOCLING_ARTIFACTS: ${{ runner.temp }}/docling-models
+        run: python -m pytest -q tests/test_docling_real.py tests/test_docling_adapter.py
+
   architecture-contracts:
     name: Architecture boundaries
     runs-on: ubuntu-latest
@@ -369,7 +392,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-    needs: [commit-messages, python, pdf-benchmark-contracts, pdf-extractor-contracts, architecture-contracts, sdk-consumer, typing-contracts, adapter-contracts, tokenizer-contracts, sql-contracts, security, workflow-validation, optional-backends]
+    needs: [commit-messages, python, pdf-benchmark-contracts, pdf-extractor-contracts, pdf-docling-contracts, architecture-contracts, sdk-consumer, typing-contracts, adapter-contracts, tokenizer-contracts, sql-contracts, security, workflow-validation, optional-backends]
     if: always()
     steps:
       - name: Require every qualification job to pass
