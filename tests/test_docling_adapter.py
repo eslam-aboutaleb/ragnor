@@ -118,5 +118,8 @@ def test_real_docling_conversion_if_installed():
     page = DoclingPDFExtractor(limits=PDFExtractionLimits(timeout_seconds=300)).extract_outcomes(
         scanned_pdf()
     )[0]
-    assert page.provider == "docling"
+    # OCR is off, so Docling finds nothing on a scanned page: the pypdf
+    # baseline evidence is kept (never certified empty), not replaced.
+    assert page.status is PageExtractionStatus.NEEDS_OCR
     assert not page.complete
+    # tests/test_docling_real.py covers real conversions with content.
