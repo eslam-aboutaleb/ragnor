@@ -244,6 +244,17 @@ def _sdk(engine: str):
     return make
 
 
+def _docling():
+    def make() -> Any:
+        from benchmarks.pdf_extraction.providers_docling import (  # noqa: PLC0415 -- lazy: docling optional
+            DoclingBenchProvider,
+        )
+
+        return DoclingBenchProvider()
+
+    return make
+
+
 def registry() -> dict[str, Any]:
     """Providers shipped with the benchmark. External adapters register elsewhere."""
     return {
@@ -251,4 +262,5 @@ def registry() -> dict[str, Any]:
         "sdk-native": _sdk("native"),
         "sdk-ocr": _sdk("ocr"),
         "sdk-auto": _sdk("auto"),
+        "docling": _docling(),
     }

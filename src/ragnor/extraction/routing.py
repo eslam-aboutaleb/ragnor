@@ -77,10 +77,18 @@ class PageProfile:
 
 @dataclass(frozen=True)
 class RouteOptions:
-    """Host policy. Defaults are the cheapest local behaviour."""
+    """Host policy. Defaults are the cheapest local behaviour.
+
+    ``prefer_layout_for_columns`` defaults off on benchmark evidence (see
+    ``docs/structured-extraction.md``): on the ground-truth corpus the
+    native text path scored perfectly on the two- and three-column families
+    while the layout engine lost content on ruled tables, contracts and
+    multi-level headings, so multi-column text alone no longer justifies a
+    slower, lossier route.
+    """
 
     allow_remote: bool = False
-    prefer_layout_for_columns: bool = True
+    prefer_layout_for_columns: bool = False
     min_columns_for_layout: int = 2
 
 
