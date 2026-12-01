@@ -338,17 +338,27 @@ def run_benchmark() -> dict[str, Any]:
         "throughput_speedup": recipe["docs_per_second"] / baseline["docs_per_second"],
         "no_accuracy_regression": recipe["accuracy"] >= baseline["accuracy"],
         "notes": [
-            "Real public PDFs; ground truth (RFC numbers, SI numbers, FOMC/Beige "
-            "Book dates) comes from the canonical source IDs, not the extractor.",
-            "Learning overhead (full extraction of 2 sample docs per family) is "
-            "reported separately as learn_calls and excluded from steady state.",
-            "Noise documents are out-of-family arXiv papers; false-hit and "
-            "fallback rates are in telemetry/rates.",
-            "Beige Book ground truth is the cover edition month (canonical "
-            "label), read once during corpus preparation; the 2024 covers are a "
-            "genuine template change vs 2023 and the recipe still matches.",
-            "Cost is measured in provider calls; all extraction is local and "
-            "free, so monetary cost is $0 on both paths.",
+            (
+                "Real public PDFs; ground truth (RFC numbers, SI numbers, FOMC/Beige "
+                + "Book dates) comes from the canonical source IDs, not the extractor."
+            ),
+            (
+                "Learning overhead (full extraction of 2 sample docs per family) is "
+                + "reported separately as learn_calls and excluded from steady state."
+            ),
+            (
+                "Noise documents are out-of-family arXiv papers; false-hit and "
+                + "fallback rates are in telemetry/rates."
+            ),
+            (
+                "Beige Book ground truth is the cover edition month (canonical "
+                + "label), read once during corpus preparation; the 2024 covers are "
+                + "a genuine template change vs 2023 and the recipe still matches."
+            ),
+            (
+                "Cost is measured in provider calls; all extraction is local and "
+                + "free, so monetary cost is $0 on both paths."
+            ),
         ],
     }
 
