@@ -425,6 +425,32 @@ For paginated directory, object-storage, HTTP/API, and website ingestion,
 including extraction, completeness/deletion safety, and security requirements,
 see the [source connector guide](docs/connectors.md).
 
+### PDF extraction: drop-in setup and security limits
+
+```python
+from ragnor.ingestion import AutoPDFExtractor, TesseractPDFExtractor
+
+extractor = AutoPDFExtractor(
+    ocr=TesseractPDFExtractor(language="ara+eng", tessdata_dir="/path/to/tessdata"),
+)
+pages = extractor.extract_outcomes(pdf_bytes)
+```
+
+`AutoPDFExtractor` keeps complete native pages and routes only textless or
+visual pages to OCR; `PdfPlumberExtractor` (`ragnor[pdf-layout]`) and
+`DoclingPDFExtractor` (`ragnor[pdf-docling]`) slot into the same seam. Every
+adapter defaults to the `strict` policy: OCR and uncertain visual pages stay
+`partial` until a host `PageVerifier` accepts their exact evidence hash, and
+unverified content rejects the PDF revision instead of replacing indexed
+content. Operational limits: all adapters accept `PDFExtractionLimits` (byte,
+page, pixel, word, cell, text and output quotas plus a document deadline) and
+raise a fixed, content-free error code instead of truncating; Tesseract, its
+language models and Docling models are provisioned by the host and nothing is
+downloaded or sent to a hosted model implicitly. Per-page routing with custom
+providers, timeouts and concurrency is covered in
+[structured extraction](docs/structured-extraction.md); full adapter options in
+[SDK PDF extractors](docs/pdf-extractors.md).
+
 ### The pipeline
 
 The pipeline runs in two phases. The **prepare phase** opens no transaction and takes no lock: **load source → hash the source manifest → compare snapshot → chunk → embed → validate**. The **critical section** is short: **re-check snapshot → retire old version → create version → upsert**, inside one transaction, serialized by an advisory lock when a `lock_key` is supplied (a portable row lock in the host's database — see below); omit it and serialize ingestion in your own infrastructure.
