@@ -115,9 +115,17 @@ def test_docling_output_stays_partial_until_host_verification(monkeypatch):
 
 def test_real_docling_conversion_if_installed():
     pytest.importorskip("docling")
-    page = DoclingPDFExtractor(limits=PDFExtractionLimits(timeout_seconds=300)).extract_outcomes(
-        scanned_pdf()
-    )[0]
+    import os
+    from pathlib import Path
+
+    # The adapter never downloads models implicitly: without provisioned
+    # models there is nothing real to convert, so skip rather than fail.
+    artifacts = os.environ.get("RAGNOR_DOCLING_ARTIFACTS") or None
+    if artifacts is None and not (Path.home() / ".cache" / "docling" / "models").is_dir():
+        pytest.skip("Docling models not provisioned (set RAGNOR_DOCLING_ARTIFACTS)")
+    page = DoclingPDFExtractor(
+        artifacts_path=artifacts, limits=PDFExtractionLimits(timeout_seconds=300)
+    ).extract_outcomes(scanned_pdf())[0]
     # OCR is off, so Docling finds nothing on a scanned page: the pypdf
     # baseline evidence is kept (never certified empty), not replaced.
     assert page.status is PageExtractionStatus.NEEDS_OCR
