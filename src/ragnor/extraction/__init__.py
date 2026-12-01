@@ -56,8 +56,15 @@ from ragnor.extraction.routing import (
     RouteDecision,
     RouteOptions,
     plan_document,
+    preferences_for,
     route_page,
     summarize,
+)
+from ragnor.extraction.routed import (
+    PageHandler,
+    ProfilerFn,
+    RoutedExtractor,
+    RoutedProvider,
 )
 from ragnor.extraction.routes import apply_routes
 from ragnor.extraction.serializers import (
@@ -133,11 +140,13 @@ __all__ = [
     "OCREngine",
     "OrderState",
     "Page",
+    "PageHandler",
     "PageKind",
     "PageProfile",
     "PageProfiler",
     "PageRenderer",
     "PageStatus",
+    "ProfilerFn",
     "ProviderRegistry",
     "ProviderSpec",
     "ReasonCode",
@@ -149,6 +158,8 @@ __all__ = [
     "Route",
     "RouteDecision",
     "RouteOptions",
+    "RoutedExtractor",
+    "RoutedProvider",
     "SCHEMA_VERSION",
     "StructuredExtractor",
     "Table",
@@ -168,6 +179,7 @@ __all__ = [
     "merge_declared_table_boxes",
     "normalize_docling",
     "plan_document",
+    "preferences_for",
     "provider_fingerprint",
     "reconcile_reading_order",
     "region_metadata",
