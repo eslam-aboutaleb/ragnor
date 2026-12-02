@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import os
 import stat
+from contextlib import contextmanager
 from pathlib import Path
 
 
@@ -24,14 +25,34 @@ def harden_nltk_cache() -> None:
     cache = Path(llama_index.core.__file__).parent / "_static" / "nltk_cache"
     if not cache.exists():
         return
-    for root, _dirs, files in os.walk(cache):
-        for name in files:
-            _unlink_shared(Path(root) / name)
-    for root, dirs, files in os.walk(cache):
-        for name in [root, *[os.path.join(root, n) for n in dirs + files]]:
-            mode = os.stat(name).st_mode
-            if mode & (stat.S_IWGRP | stat.S_IWOTH):
-                os.chmod(name, mode & ~(stat.S_IWGRP | stat.S_IWOTH))
+    # pytest-xdist workers harden the same site-packages cache concurrently;
+    # serialize so no worker scans the directory mid-mutation.
+    with _cache_lock(cache):
+        for root, _dirs, files in os.walk(cache):
+            for name in files:
+                _unlink_shared(Path(root) / name)
+        for root, dirs, files in os.walk(cache):
+            for name in [root, *[os.path.join(root, n) for n in dirs + files]]:
+                mode = os.stat(name).st_mode
+                if mode & (stat.S_IWGRP | stat.S_IWOTH):
+                    os.chmod(name, mode & ~(stat.S_IWGRP | stat.S_IWOTH))
+
+
+@contextmanager
+def _cache_lock(cache: Path):
+    """Best-effort exclusive lock around cache mutation (no-op off-POSIX)."""
+    try:
+        import fcntl  # noqa: PLC0415
+    except ImportError:  # pragma: no cover - non-POSIX
+        yield
+        return
+    lock_path = cache.parent / ".nltk_cache_harden.lock"
+    fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o644)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
 
 
 def _unlink_shared(path: Path) -> None:
