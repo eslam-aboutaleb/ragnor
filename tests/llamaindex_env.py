@@ -47,7 +47,7 @@ def _cache_lock(cache: Path):
         yield
         return
     lock_path = cache.parent / ".nltk_cache_harden.lock"
-    fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o644)
+    fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
         yield
