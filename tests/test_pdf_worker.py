@@ -268,7 +268,8 @@ execute(Path(sys.argv[1]).read_bytes(), "ocr", config, PDFExtractionLimits(timeo
     )
     group = None
     try:
-        deadline = time.monotonic() + 15
+        # xdist runs the suite on a saturated runner; allow slow process startup.
+        deadline = time.monotonic() + 60
         while not pid_file.exists() and time.monotonic() < deadline:
             time.sleep(0.05)
         assert pid_file.exists(), "OCR fixture did not start"
