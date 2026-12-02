@@ -40,7 +40,7 @@ def harden_nltk_cache() -> None:
 
 @contextmanager
 def _cache_lock(cache: Path):
-    """Best-effort exclusive lock around cache mutation (no-op off-POSIX)."""
+    """Best-effort exclusive lock around cache hardening (no-op off-POSIX)."""
     try:
         import fcntl  # noqa: PLC0415
     except ImportError:  # pragma: no cover - non-POSIX
