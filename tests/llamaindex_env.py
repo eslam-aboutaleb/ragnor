@@ -35,11 +35,21 @@ def harden_nltk_cache() -> None:
 
 
 def _unlink_shared(path: Path) -> None:
-    """Replace a hardlinked file with an independent copy of the same bytes."""
+    """Replace a hardlinked file with an independent copy of the same bytes.
+
+    The swap goes through a same-directory temporary file and ``os.replace``
+    so the target path never disappears. Parallel pytest-xdist workers run
+    this helper on the same cache at the same time; an unlink-then-write gap
+    made concurrent readers fail with ``FileNotFoundError``.
+    """
     if path.is_symlink() or os.stat(path).st_nlink <= 1:
         return
     data = path.read_bytes()
     mode = stat.S_IMODE(os.stat(path).st_mode)
-    path.unlink()
-    path.write_bytes(data)
-    path.chmod(mode)
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    try:
+        tmp.write_bytes(data)
+        tmp.chmod(mode)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
