@@ -41,7 +41,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install ragnor without extras, then the chosen llama-index-core
         run: |
-          python -m pip install -e . pytest pytest-asyncio
+          python -m pip install -e . pytest pytest-asyncio pytest-xdist
           python -m pip install --upgrade "${{ matrix.spec }}"
           python -m pip list | grep -i llama-index-core
       - name: Run the adapter tests (real LlamaIndex, real in-memory store)
