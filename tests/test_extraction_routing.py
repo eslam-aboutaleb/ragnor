@@ -154,7 +154,7 @@ def _p(kind, **kw):
     [
         (_p(PageKind.DIGITAL), ALL, Route.NATIVE),
         (_p(PageKind.DIGITAL), TEXT_ONLY, Route.NATIVE),
-        (_p(PageKind.DIGITAL, text_columns=3), ALL, Route.LAYOUT),
+        (_p(PageKind.DIGITAL, text_columns=3), ALL, Route.NATIVE),
         (_p(PageKind.DIGITAL, text_columns=3), TEXT_ONLY, Route.NATIVE),
         (_p(PageKind.SCAN), ALL, Route.OCR),
         (_p(PageKind.SCAN), TEXT_ONLY, Route.UNROUTABLE),
@@ -215,11 +215,11 @@ def test_sideways_pages_are_flagged_for_bbox_transform():
     assert "bbox_requires_rotation_transform" in d.notes
 
 
-def test_policy_can_disable_column_layout_routing():
+def test_policy_can_opt_into_column_layout_routing():
     d = route_page(
-        _p(PageKind.DIGITAL, text_columns=3), ALL, RouteOptions(prefer_layout_for_columns=False)
+        _p(PageKind.DIGITAL, text_columns=3), ALL, RouteOptions(prefer_layout_for_columns=True)
     )
-    assert d.route is Route.NATIVE
+    assert d.route is Route.LAYOUT
 
 
 def test_routing_is_deterministic_and_json_serialisable():
