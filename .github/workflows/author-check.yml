@@ -12,7 +12,7 @@ permissions:
 jobs:
   author-check:
     name: Commit author identity
-    uses: eslam-aboutaleb/ci-workflows/.github/workflows/author-check.yml@d4791cdf2b216d1838e1d3b22aebcf07bbea31c3
+    uses: eslam-aboutaleb/ci-workflows/.github/workflows/author-check.yml@3d296a47fa3a386440cba9271d258ad15d602e28
     permissions:
       contents: read
       pull-requests: read
