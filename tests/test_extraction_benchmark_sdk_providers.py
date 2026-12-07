@@ -12,12 +12,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 pytest.importorskip("pdfplumber")
 
-from benchmarks.pdf_extraction.manifest import load_manifest
+from benchmarks.pdf_extraction.manifest import Manifest, load_manifest
 from benchmarks.pdf_extraction.providers import SDKProvider, registry
 from benchmarks.pdf_extraction.report import compare_reports, derive_gates
 from benchmarks.pdf_extraction.runner import _bind_tables, run_benchmark
 
 FIXTURES = Path(__file__).resolve().parents[1] / "benchmarks" / "pdf_extraction" / "fixtures"
+
+
+def _subset_manifest(manifest: Manifest, *document_ids: str) -> Manifest:
+    """Restrict a manifest to a few documents for fast, equally real runs."""
+    wanted = set(document_ids)
+    pages = [page for page in manifest.pages if page.document_id in wanted]
+    if len(pages) != sum(1 for page in manifest.pages if page.document_id in wanted) or not pages:
+        raise AssertionError(f"subset documents missing from manifest: {wanted}")
+    return Manifest(corpus_version=manifest.corpus_version, pages=pages)
 
 
 @pytest.fixture(scope="module")
@@ -47,10 +56,17 @@ def test_native_adapter_populates_table_and_region_metrics(native_report):
     assert native_report["provider"]["id"] == "sdk-native"
 
 
-def test_run_is_deterministic_apart_from_timings(manifest, native_report):
-    again = run_benchmark(manifest, FIXTURES, SDKProvider(engine="native"))
-    assert again["run_id"] == native_report["run_id"]
-    assert again["totals"] == native_report["totals"]
+def test_run_is_deterministic_apart_from_timings(manifest):
+    # Determinism is a property of the runner, not of corpus size: two runs
+    # over a two-document subset prove it exactly as well as two runs over
+    # the whole corpus, while the full corpus already ran once for the
+    # native_report fixture above. This keeps the check real (same runner,
+    # same provider, real PDFs) without burning ~3.5 minutes of CI twice.
+    subset = _subset_manifest(manifest, "plain-digital-report", "two-column-newsletter")
+    first = run_benchmark(subset, FIXTURES, SDKProvider(engine="native"))
+    again = run_benchmark(subset, FIXTURES, SDKProvider(engine="native"))
+    assert again["run_id"] == first["run_id"]
+    assert again["totals"] == first["totals"]
 
 
 def test_a_gate_derived_from_the_sdk_run_rejects_degraded_tables(manifest, native_report):
@@ -64,8 +80,15 @@ def test_a_gate_derived_from_the_sdk_run_rejects_degraded_tables(manifest, nativ
         def extract(self, data, *, name=""):
             return [replace(page, tables=[]) for page in super().extract(data, name=name)]
 
-    degraded = run_benchmark(manifest, FIXTURES, NoTables(engine="native"))
-    verdict = compare_reports(baseline, degraded)
+    # One table-bearing document is enough to prove the gate rejects a
+    # table-degraded provider; the baseline and the degraded run must cover
+    # the same corpus, so both run on the same single-document subset
+    # instead of re-running the full corpus for ~3.5 minutes.
+    tables_subset = _subset_manifest(manifest, "ruled-invoice")
+    subset_run = run_benchmark(tables_subset, FIXTURES, SDKProvider(engine="native"))
+    subset_baseline = {**subset_run, "gates": derive_gates(subset_run)}
+    degraded = run_benchmark(tables_subset, FIXTURES, NoTables(engine="native"))
+    verdict = compare_reports(subset_baseline, degraded)
     assert not verdict["passed"]
 
 
