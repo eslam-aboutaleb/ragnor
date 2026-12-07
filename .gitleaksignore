@@ -1,0 +1,8 @@
+2320d4c11bce71bac03f59dbdcc5a41c6d959c3e:.github/workflows/ci.yml:database-connection-password:100
+2a8ee0f02c346e32341167282e626f6e5782cf57:tests/test_sdk_error_taxonomy.py:database-connection-password:68
+2a8ee0f02c346e32341167282e626f6e5782cf57:tests/test_sdk_error_taxonomy.py:generic-api-key:75
+2a8ee0f02c346e32341167282e626f6e5782cf57:tests/test_sdk_error_taxonomy.py:generic-api-key:83
+b8788c7fd4dd1409f9be80437770251ee7e7df64:tests/test_tools_validation.py:gitlab-pat:43
+b8788c7fd4dd1409f9be80437770251ee7e7df64:tests/test_tools_validation.py:slack-bot-token:44
+ee41e098322a6066d12f081b7a48d79411a6ff57:tests/test_sdk_production_startup.py:database-connection-password:89
+ee41e098322a6066d12f081b7a48d79411a6ff57:tests/test_sdk_production_startup.py:database-connection-password:98
