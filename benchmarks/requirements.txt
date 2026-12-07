@@ -1,5 +1,5 @@
 # Optional local benchmark environment; none are mandatory SDK dependencies.
-pypdf==6.21.4
+pypdf==7.2.0
 rapidfuzz==3.14.7
 pdfplumber==0.11.10
 pdfminer.six==20260107
